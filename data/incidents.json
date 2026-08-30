@@ -1,0 +1,29 @@
+[
+    {
+        "incident_id": "INC-1001",
+        "title": "Production API unavailable",
+        "severity": "Critical",
+        "status": "Open",
+        "service": "Production API",
+        "owner": "Infrastructure Team",
+        "description": "Production API is currently unavailable and affecting customer-facing operations."
+    },
+    {
+        "incident_id": "INC-1002",
+        "title": "Database latency",
+        "severity": "High",
+        "status": "Investigating",
+        "service": "Production Database",
+        "owner": "Database Team",
+        "description": "Database response times are significantly higher than normal."
+    },
+    {
+        "incident_id": "INC-1003",
+        "title": "Email notification delay",
+        "severity": "Medium",
+        "status": "Resolved",
+        "service": "Notification Service",
+        "owner": "Application Team",
+        "description": "Email notifications were delayed but service has been restored."
+    }
+]

@@ -1,0 +1,26 @@
+[
+    {
+        "asset_id": "SRV-204",
+        "asset_type": "Production Server",
+        "status": "Down",
+        "location": "Data Center 1",
+        "owner": "Infrastructure Team",
+        "criticality": "Critical"
+    },
+    {
+        "asset_id": "SRV-205",
+        "asset_type": "Production Server",
+        "status": "Operational",
+        "location": "Data Center 1",
+        "owner": "Infrastructure Team",
+        "criticality": "High"
+    },
+    {
+        "asset_id": "DB-101",
+        "asset_type": "Production Database",
+        "status": "Operational",
+        "location": "Data Center 2",
+        "owner": "Database Team",
+        "criticality": "Critical"
+    }
+]
