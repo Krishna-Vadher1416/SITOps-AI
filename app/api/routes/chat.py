@@ -57,6 +57,25 @@ def chat(request: ChatRequest):
 
         answer = final_message.content
 
+        # Gemini may return structured content blocks
+        # instead of a plain string.
+        if isinstance(answer, list):
+            text_parts = []
+
+            for block in answer:
+                if isinstance(block, dict):
+                    text = block.get("text")
+
+                    if text:
+                        text_parts.append(text)
+                elif isinstance(block, str):
+                    text_parts.append(block)
+
+            answer = "\n".join(text_parts)
+
+        # Ensure the answer is always stored as a string.
+        answer = str(answer)
+
         # --------------------------------------------------
         # Extract Tools Used
         # --------------------------------------------------

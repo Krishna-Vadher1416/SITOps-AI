@@ -71,7 +71,12 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# ============================================================
+# Session State
+# ============================================================
 
+if "chat_messages" not in st.session_state:
+    st.session_state.chat_messages = []
 # ============================================================
 # Backend Helpers
 # ============================================================
@@ -164,7 +169,33 @@ def search_policy(query):
             "error": str(exc)
         }
 
+def chat_with_agent(message):
+    """Send a natural-language question to the Agentic AI backend."""
 
+    try:
+        response = requests.post(
+            f"{BACKEND_URL}/api/chat",
+            json={
+                "message": message,
+            },
+            timeout=120,
+        )
+
+        if response.status_code == 200:
+            return response.json()
+
+        return {
+            "error": (
+                f"Backend returned HTTP "
+                f"{response.status_code}: "
+                f"{response.text}"
+            )
+        }
+
+    except requests.RequestException as exc:
+        return {
+            "error": str(exc)
+        }
 # ============================================================
 # Header
 # ============================================================
@@ -345,7 +376,8 @@ with st.sidebar:
         use_container_width=True,
     ):
 
-        st.session_state.messages = []
+
+        st.session_state.chat_messages = []
 
         st.rerun()
 # ============================================================
@@ -371,28 +403,197 @@ with tab1:
     st.subheader("Operations Dashboard")
 
     st.write(
-        "Use SITOps AI to investigate incidents, "
-        "inspect infrastructure assets, and retrieve "
-        "approved company policies."
+        "Use SITOps AI to investigate incidents, inspect "
+        "infrastructure assets, retrieve approved policies, "
+        "and interact with the Agentic AI operations copilot."
     )
 
     st.divider()
 
+    # ========================================================
+    # AI COPILOT
+    # ========================================================
+
+    st.subheader("🤖 Ask SITOps AI")
+
+    st.write(
+        "Ask a natural-language question about incidents, "
+        "infrastructure assets, company policies, or "
+        "operational procedures."
+    )
+
+    # Display previous conversation
+    for message in st.session_state.chat_messages:
+
+        with st.chat_message(message["role"]):
+
+            st.markdown(
+                message["content"]
+            )
+
+            # Display metadata for assistant responses
+            if (
+                message["role"] == "assistant"
+                and message.get("tools_used")
+            ):
+
+                with st.expander(
+                    "🔧 Agent Execution Details"
+                ):
+
+                    st.markdown("**Tools Used**")
+
+                    for tool in message["tools_used"]:
+
+                        st.code(
+                            tool,
+                            language="text",
+                        )
+
+                    if message.get("sources"):
+
+                        st.markdown("**Sources**")
+
+                        for source in message["sources"]:
+
+                            st.caption(source)
+
+    # Chat input
+    user_question = st.chat_input(
+        "Ask SITOps AI... "
+        "Example: Check incident INC-1001 and tell me "
+        "what response is required according to company policy."
+    )
+
+    if user_question:
+
+        if not backend_online:
+
+            st.error(
+                "FastAPI backend is offline."
+            )
+
+        else:
+
+            # Add user message
+            st.session_state.chat_messages.append(
+                {
+                    "role": "user",
+                    "content": user_question,
+                }
+            )
+
+            with st.chat_message("user"):
+
+                st.markdown(
+                    user_question
+                )
+
+            # Call Agentic backend
+            with st.chat_message("assistant"):
+
+                with st.spinner(
+                    "SITOps AI is investigating..."
+                ):
+
+                    result = chat_with_agent(
+                        user_question
+                    )
+
+                if "error" in result:
+
+                    st.error(
+                        result["error"]
+                    )
+
+                else:
+
+                    answer = result.get(
+                        "answer",
+                        "No answer returned.",
+                    )
+
+                    tools_used = result.get(
+                        "tools_used",
+                        [],
+                    )
+
+                    sources = result.get(
+                        "sources",
+                        [],
+                    )
+
+                    # Display answer
+                    st.markdown(answer)
+
+                    # Display agent execution
+                    if tools_used or sources:
+
+                        with st.expander(
+                            "🔧 Agent Execution Details"
+                        ):
+
+                            if tools_used:
+
+                                st.markdown(
+                                    "**Tools Used**"
+                                )
+
+                                for tool in tools_used:
+
+                                    st.code(
+                                        tool,
+                                        language="text",
+                                    )
+
+                            if sources:
+
+                                st.markdown(
+                                    "**Sources**"
+                                )
+
+                                for source in sources:
+
+                                    st.caption(
+                                        source
+                                    )
+
+                    # Save assistant response
+                    st.session_state.chat_messages.append(
+                        {
+                            "role": "assistant",
+                            "content": answer,
+                            "tools_used": tools_used,
+                            "sources": sources,
+                        }
+                    )
+
+    st.divider()
+
+    # ========================================================
+    # SYSTEM STATUS
+    # ========================================================
+
+    st.subheader("System Status")
+
     col1, col2, col3 = st.columns(3)
 
     with col1:
+
         st.metric(
             label="Incident Management",
             value="ONLINE",
         )
 
     with col2:
+
         st.metric(
             label="Asset Inventory",
             value="ONLINE",
         )
 
     with col3:
+
         st.metric(
             label="Policy RAG",
             value="ONLINE",
@@ -400,43 +601,59 @@ with tab1:
 
     st.divider()
 
+    # ========================================================
+    # Quick Actions
+    # ========================================================
+
     st.subheader("Quick Actions")
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
+
         st.info(
-            "Investigate an incident using its incident ID."
+            "Investigate incidents and generate "
+            "response recommendations."
         )
 
     with col2:
+
         st.info(
-            "Check infrastructure asset status and ownership."
+            "Check infrastructure asset status, "
+            "ownership, and criticality."
         )
 
     with col3:
+
         st.info(
-            "Search approved enterprise policies using natural language."
+            "Retrieve approved enterprise policies "
+            "using natural-language questions."
         )
 
     st.divider()
 
-    st.subheader("Example Queries")
+    # ========================================================
+    # Example Queries
+    # ========================================================
+
+    st.subheader("Example Agentic Queries")
 
     st.code(
         """
-INC-1001
+Check incident INC-1001 and tell me what response
+is required according to company policy.
 
-SRV-204
+What is the status of asset SRV-204?
+
+What information should be documented for a
+critical incident?
 
 Who approves a purchase worth INR 35,000?
 
-What response is required for a critical incident?
+What should the operations team do about INC-1001?
 """,
         language="text",
     )
-
-
 # ============================================================
 # Incident Lookup
 # ============================================================
